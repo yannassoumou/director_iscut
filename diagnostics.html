@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Director IS-CUT - Advanced Diagnostics</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        h1 { color: #1a202c; margin-bottom: 10px; }
+        .subtitle { color: #718096; margin-bottom: 30px; }
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .section h2 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .status-card {
+            padding: 15px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .status-card.success { background: #f0fdf4; border-color: #86efac; }
+        .status-card.error { background: #fef2f2; border-color: #fca5a5; }
+        .status-card.warning { background: #fefce8; border-color: #fde047; }
+        .status-card h3 { font-size: 14px; color: #64748b; margin-bottom: 5px; }
+        .status-card .value { font-size: 18px; font-weight: 600; color: #1e293b; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+        button:hover { background: #2563eb; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        .log-entry {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: 'Courier New', monospace;
+        }
+        .log-entry.info { background: #eff6ff; color: #1e40af; }
+        .log-entry.success { background: #f0fdf4; color: #15803d; }
+        .log-entry.error { background: #fef2f2; color: #b91c1c; }
+        .log-entry.warning { background: #fefce8; color: #a16207; }
+        pre {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .test-form {
+            display: grid;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #475569;
+            margin-bottom: 5px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        #console-output {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px;
+        }
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .badge.success { background: #86efac; color: #166534; }
+        .badge.error { background: #fca5a5; color: #991b1b; }
+        .badge.warning { background: #fde047; color: #854d0e; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Director IS-CUT Advanced Diagnostics</h1>
+        <p class="subtitle">Comprehensive testing and debugging interface</p>
+
+        <!-- System Status -->
+        <div class="section">
+            <h2>System Status</h2>
+            <div class="status-grid" id="system-status">
+                <div class="status-card">
+                    <h3>Backend API</h3>
+                    <div class="value" id="backend-status">Checking...</div>
+                </div>
+                <div class="status-card">
+                    <h3>Frontend Access</h3>
+                    <div class="value" id="frontend-status">
+                        <span id="frontend-url">-</span>
+                    </div>
+                </div>
+                <div class="status-card">
+                    <h3>CORS Status</h3>
+                    <div class="value" id="cors-status">Checking...</div>
+                </div>
+                <div class="status-card">
+                    <h3>Total Endpoints</h3>
+                    <div class="value" id="total-endpoints">-</div>
+                </div>
+                <div class="status-card">
+                    <h3>Media Files</h3>
+                    <div class="value" id="total-media">-</div>
+                </div>
+                <div class="status-card">
+                    <h3>Browser</h3>
+                    <div class="value" id="browser-info" style="font-size: 14px;">-</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Console Output -->
+        <div class="section">
+            <h2>Console Log</h2>
+            <div id="console-output"></div>
+            <button onclick="clearConsole()">Clear Console</button>
+        </div>
+
+        <!-- API Tests -->
+        <div class="section">
+            <h2>API Tests</h2>
+            <button onclick="runAllTests()">Run All Tests</button>
+            <button onclick="testEndpoints()">Test Endpoints API</button>
+            <button onclick="testMedia()">Test Media API</button>
+            <button onclick="testHealth()">Test Health API</button>
+        </div>
+
+        <!-- Create Endpoint Form -->
+        <div class="section">
+            <h2>Create Endpoint</h2>
+            <form class="test-form" onsubmit="event.preventDefault(); createEndpoint();">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Endpoint ID *</label>
+                        <input type="text" id="create-id" required value="test-endpoint-${Date.now()}">
+                    </div>
+                    <div class="form-group">
+                        <label>URL *</label>
+                        <input type="url" id="create-url" required value="http://localhost:9999">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Capabilities *</label>
+                        <select id="create-caps" multiple size="3">
+                            <option value="chat" selected>chat</option>
+                            <option value="embedding">embedding</option>
+                            <option value="reranking">reranking</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Modalities *</label>
+                        <select id="create-mods" multiple size="3">
+                            <option value="text" selected>text</option>
+                            <option value="image">image</option>
+                            <option value="video">video</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Source *</label>
+                        <select id="create-source">
+                            <option value="openai" selected>openai</option>
+                            <option value="vllm">vllm</option>
+                            <option value="llama_cpp">llama_cpp</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Model Name</label>
+                        <input type="text" id="create-model" value="test-model">
+                    </div>
+                </div>
+                <button type="submit">Create Endpoint</button>
+            </form>
+        </div>
+
+        <!-- Upload Test -->
+        <div class="section">
+            <h2>Upload Media Test</h2>
+            <input type="file" id="upload-input" accept="image/*,video/*">
+            <button onclick="uploadMedia()">Upload File</button>
+            <div id="upload-result"></div>
+        </div>
+
+        <!-- Endpoints List -->
+        <div class="section">
+            <h2>Current Endpoints</h2>
+            <button onclick="loadEndpoints()">Refresh List</button>
+            <div id="endpoints-list"></div>
+        </div>
+
+        <!-- Media Library -->
+        <div class="section">
+            <h2>Media Library</h2>
+            <button onclick="loadMedia()">Refresh List</button>
+            <div id="media-list"></div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:2222/api/v1';
+        let testResults = {
+            endpoints: 0,
+            media: 0,
+            health: 0
+        };
+
+        // Console logging
+        function log(message, type = 'info') {
+            const output = document.getElementById('console-output');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const time = new Date().toLocaleTimeString();
+            entry.innerHTML = `<strong>[${time}]</strong> ${message}`;
+            output.appendChild(entry);
+            output.scrollTop = output.scrollHeight;
+            console.log(`[${type.toUpperCase()}] ${message}`);
+        }
+
+        function clearConsole() {
+            document.getElementById('console-output').innerHTML = '';
+        }
+
+        // System status updates
+        function updateStatus(id, value, type = 'info') {
+            const el = document.getElementById(id);
+            if (el) {
+                el.innerHTML = value;
+                const card = el.closest('.status-card');
+                if (card) {
+                    card.className = 'status-card ' + type;
+                }
+            }
+        }
+
+        // Initialize
+        async function init() {
+            log('Initializing diagnostics...', 'info');
+            
+            // Browser info
+            const browser = navigator.userAgent.split(')')[0].split('(')[1];
+            updateStatus('browser-info', browser);
+            updateStatus('frontend-url', window.location.href);
+            
+            // Check backend
+            try {
+                const response = await fetch(API_BASE + '/endpoints');
+                if (response.ok) {
+                    updateStatus('backend-status', '✓ Online', 'success');
+                    updateStatus('cors-status', '✓ Working', 'success');
+                    const data = await response.json();
+                    updateStatus('total-endpoints', data.endpoints.length, 'success');
+                    log('Backend API is online', 'success');
+                } else {
+                    throw new Error('HTTP ' + response.status);
+                }
+            } catch (err) {
+                updateStatus('backend-status', '✗ Offline', 'error');
+                updateStatus('cors-status', '✗ Error', 'error');
+                log('Backend API error: ' + err.message, 'error');
+            }
+            
+            // Check media
+            try {
+                const response = await fetch(API_BASE + '/media/list');
+                if (response.ok) {
+                    const data = await response.json();
+                    updateStatus('total-media', data.total, 'success');
+                }
+            } catch (err) {
+                log('Media API error: ' + err.message, 'error');
+            }
+        }
+
+        // Test functions
+        async function testEndpoints() {
+            log('Testing Endpoints API...', 'info');
+            try {
+                const response = await fetch(API_BASE + '/endpoints');
+                const data = await response.json();
+                if (response.ok) {
+                    log(`✓ Endpoints API working (${data.endpoints.length} endpoints)`, 'success');
+                    testResults.endpoints = 1;
+                } else {
+                    throw new Error('HTTP ' + response.status);
+                }
+            } catch (err) {
+                log('✗ Endpoints API failed: ' + err.message, 'error');
+                testResults.endpoints = 0;
+            }
+        }
+
+        async function testMedia() {
+            log('Testing Media API...', 'info');
+            try {
+                const response = await fetch(API_BASE + '/media/list');
+                const data = await response.json();
+                if (response.ok) {
+                    log(`✓ Media API working (${data.total} files)`, 'success');
+                    testResults.media = 1;
+                } else {
+                    throw new Error('HTTP ' + response.status);
+                }
+            } catch (err) {
+                log('✗ Media API failed: ' + err.message, 'error');
+                testResults.media = 0;
+            }
+        }
+
+        async function testHealth() {
+            log('Testing Health API...', 'info');
+            try {
+                const response = await fetch(API_BASE + '/health/endpoints');
+                const data = await response.json();
+                if (response.ok) {
+                    const count = Object.keys(data.endpoints).length;
+                    log(`✓ Health API working (${count} endpoints checked)`, 'success');
+                    testResults.health = 1;
+                } else {
+                    throw new Error('HTTP ' + response.status);
+                }
+            } catch (err) {
+                log('✗ Health API failed: ' + err.message, 'error');
+                testResults.health = 0;
+            }
+        }
+
+        async function runAllTests() {
+            log('=== Starting Full Test Suite ===', 'info');
+            testResults = { endpoints: 0, media: 0, health: 0 };
+            
+            await testEndpoints();
+            await testMedia();
+            await testHealth();
+            
+            const total = testResults.endpoints + testResults.media + testResults.health;
+            log(`=== Test Results: ${total}/3 passed ===`, total === 3 ? 'success' : 'warning');
+        }
+
+        // Create endpoint
+        async function createEndpoint() {
+            log('Creating endpoint...', 'info');
+            try {
+                const caps = Array.from(document.getElementById('create-caps').selectedOptions).map(o => o.value);
+                const mods = Array.from(document.getElementById('create-mods').selectedOptions).map(o => o.value);
+                
+                const payload = {
+                    id: document.getElementById('create-id').value,
+                    url: document.getElementById('create-url').value,
+                    capabilities: caps,
+                    modalities: mods,
+                    source: document.getElementById('create-source').value,
+                    model_name: document.getElementById('create-model').value || null
+                };
+                
+                log('Payload: ' + JSON.stringify(payload), 'info');
+                
+                const response = await fetch(API_BASE + '/endpoints', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    log('✓ Endpoint created: ' + data.id, 'success');
+                    await loadEndpoints();
+                    document.getElementById('create-id').value = 'test-endpoint-' + Date.now();
+                } else {
+                    throw new Error(data.detail || 'Unknown error');
+                }
+            } catch (err) {
+                log('✗ Create failed: ' + err.message, 'error');
+            }
+        }
+
+        // Upload media
+        async function uploadMedia() {
+            const fileInput = document.getElementById('upload-input');
+            if (!fileInput.files.length) {
+                log('Please select a file first', 'warning');
+                return;
+            }
+            
+            log('Uploading file: ' + fileInput.files[0].name, 'info');
+            
+            try {
+                const formData = new FormData();
+                formData.append('files', fileInput.files[0]);
+                
+                const response = await fetch(API_BASE + '/media/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    log('✓ File uploaded: ' + data.uploaded[0].id, 'success');
+                    await loadMedia();
+                    fileInput.value = '';
+                } else {
+                    throw new Error(data.detail || 'Unknown error');
+                }
+            } catch (err) {
+                log('✗ Upload failed: ' + err.message, 'error');
+            }
+        }
+
+        // Load endpoints
+        async function loadEndpoints() {
+            log('Loading endpoints...', 'info');
+            try {
+                const response = await fetch(API_BASE + '/endpoints');
+                const data = await response.json();
+                
+                const list = document.getElementById('endpoints-list');
+                if (data.endpoints.length === 0) {
+                    list.innerHTML = '<p style="color:#64748b;padding:20px;text-align:center;">No endpoints configured</p>';
+                } else {
+                    let html = '<table style="width:100%;border-collapse:collapse;margin-top:15px;"><thead><tr style="background:#f1f5f9;"><th style="padding:10px;text-align:left;border:1px solid #e2e8f0;">ID</th><th style="padding:10px;text-align:left;border:1px solid #e2e8f0;">URL</th><th style="padding:10px;text-align:left;border:1px solid #e2e8f0;">Capabilities</th><th style="padding:10px;text-align:left;border:1px solid #e2e8f0;">Modalities</th></tr></thead><tbody>';
+                    data.endpoints.forEach(ep => {
+                        html += `<tr><td style="padding:10px;border:1px solid #e2e8f0;font-family:monospace;font-size:12px;">${ep.id}</td><td style="padding:10px;border:1px solid #e2e8f0;font-size:12px;">${ep.url}</td><td style="padding:10px;border:1px solid #e2e8f0;font-size:12px;">${ep.capabilities.join(', ')}</td><td style="padding:10px;border:1px solid #e2e8f0;font-size:12px;">${ep.modalities.join(', ')}</td></tr>`;
+                    });
+                    html += '</tbody></table>';
+                    list.innerHTML = html;
+                    updateStatus('total-endpoints', data.endpoints.length, 'success');
+                }
+                log('✓ Loaded ' + data.endpoints.length + ' endpoints', 'success');
+            } catch (err) {
+                log('✗ Load endpoints failed: ' + err.message, 'error');
+            }
+        }
+
+        // Load media
+        async function loadMedia() {
+            log('Loading media library...', 'info');
+            try {
+                const response = await fetch(API_BASE + '/media/list');
+                const data = await response.json();
+                
+                const list = document.getElementById('media-list');
+                if (data.files.length === 0) {
+                    list.innerHTML = '<p style="color:#64748b;padding:20px;text-align:center;">No media files</p>';
+                } else {
+                    let html = '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:15px;margin-top:15px;">';
+                    data.files.forEach(file => {
+                        const url = API_BASE + '/media/' + file.id + '/raw';
+                        html += '<div style="border:1px solid #e2e8f0;padding:10px;border-radius:6px;background:#f9fafb;">';
+                        if (file.media_type === 'image') {
+                            html += `<img src="${url}" style="width:100%;height:150px;object-fit:cover;border-radius:4px;">`;
+                        } else {
+                            html += `<video style="width:100%;height:150px;object-fit:cover;border-radius:4px;"><source src="${url}"></video>`;
+                        }
+                        html += `<p style="font-size:12px;margin:8px 0 4px;word-break:break-all;">${file.name}</p>`;
+                        html += `<p style="font-size:11px;color:#64748b;">${file.media_type} • ${Math.round(file.size/1024)} KB</p>`;
+                        html += '</div>';
+                    });
+                    html += '</div>';
+                    list.innerHTML = html;
+                    updateStatus('total-media', data.total, 'success');
+                }
+                log('✓ Loaded ' + data.files.length + ' media files', 'success');
+            } catch (err) {
+                log('✗ Load media failed: ' + err.message, 'error');
+            }
+        }
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            init();
+            loadEndpoints();
+            loadMedia();
+        });
+    </script>
+</body>
+</html>

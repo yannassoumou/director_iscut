@@ -1,0 +1,33 @@
+vllm:
+- id: qwen3-vl-embedding-2b
+  url: http://localhost:8888
+  capabilities:
+  - embedding
+  modalities:
+  - text
+  - image
+- id: qwen3-vl-reranker-2b
+  url: http://localhost:8889
+  capabilities:
+  - reranking
+  modalities:
+  - text
+  - image
+  model_name: /mnt/f/ai/models/Qwen/Qwen3-VL-Reranker-2B
+openai:
+- id: test-endpoint-123
+  url: http://localhost:9999
+  capabilities:
+  - chat
+  modalities:
+  - text
+  model_name: test-model
+milvus:
+- id: milvus
+  url: http://lenovo.tailfe1a8c.ts.net:19530
+  ui_url: http://lenovo.tailfe1a8c.ts.net:8000
+  capabilities: []
+  modalities:
+  - text
+  tags:
+  - milvus

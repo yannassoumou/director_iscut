@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Director IS-CUT Frontend Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; max-width: 1200px; }
+        .test-section { border: 1px solid #ccc; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 8px 16px; margin: 5px; cursor: pointer; }
+        input, textarea { width: 100%; margin: 5px 0; padding: 8px; }
+        pre { background: #f4f4f4; padding: 10px; overflow-x: auto; }
+        h2 { color: #333; }
+        .log { margin: 10px 0; padding: 5px; background: #f9f9f9; border-left: 3px solid #007bff; }
+    </style>
+</head>
+<body>
+    <h1>Director IS-CUT Frontend Test Suite</h1>
+    <p>Testing endpoints at: <code>http://localhost:2222</code></p>
+    <div id="logs"></div>
+
+    <div class="test-section">
+        <h2>1. Test Create Endpoint</h2>
+        <div>
+            <label>Endpoint ID: <input type="text" id="ep-id" value="test-endpoint-' + Date.now() + '"></label>
+            <label>URL: <input type="text" id="ep-url" value="http://localhost:9999"></label>
+            <label>Model Name: <input type="text" id="ep-model" value="test-model"></label>
+            <label>Capabilities: 
+                <select id="ep-caps" multiple>
+                    <option value="chat" selected>chat</option>
+                    <option value="embedding">embedding</option>
+                    <option value="reranking">reranking</option>
+                </select>
+            </label>
+            <label>Modalities: 
+                <select id="ep-mods" multiple>
+                    <option value="text" selected>text</option>
+                    <option value="image">image</option>
+                    <option value="video">video</option>
+                </select>
+            </label>
+            <label>Source: 
+                <select id="ep-source">
+                    <option value="openai" selected>openai</option>
+                    <option value="vllm">vllm</option>
+                    <option value="llama_cpp">llama_cpp</option>
+                </select>
+            </label>
+            <button onclick="testCreateEndpoint()">Create Endpoint</button>
+        </div>
+        <div id="create-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>2. Test List Endpoints</h2>
+        <button onclick="testListEndpoints()">List Endpoints</button>
+        <div id="list-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>3. Test Media Upload</h2>
+        <input type="file" id="upload-file" accept="image/*,video/*">
+        <button onclick="testMediaUpload()">Upload to Library</button>
+        <div id="upload-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>4. Test List Media</h2>
+        <button onclick="testListMedia()">List Media Files</button>
+        <div id="media-list-result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:2222/api/v1';
+        
+        function log(message, type = 'info') {
+            const div = document.createElement('div');
+            div.className = 'log';
+            div.style.borderLeftColor = type === 'error' ? '#dc3545' : type === 'success' ? '#28a745' : '#007bff';
+            div.innerHTML = '<small>' + new Date().toLocaleTimeString() + '</small> ' + message;
+            document.getElementById('logs').appendChild(div);
+        }
+
+        async function testCreateEndpoint() {
+            const resultDiv = document.getElementById('create-result');
+            resultDiv.innerHTML = '<p>Creating endpoint...</p>';
+            
+            try {
+                const caps = Array.from(document.getElementById('ep-caps').selectedOptions).map(o => o.value);
+                const mods = Array.from(document.getElementById('ep-mods').selectedOptions).map(o => o.value);
+                
+                const payload = {
+                    id: document.getElementById('ep-id').value,
+                    url: document.getElementById('ep-url').value,
+                    capabilities: caps,
+                    modalities: mods,
+                    source: document.getElementById('ep-source').value,
+                    model_name: document.getElementById('ep-model').value || null
+                };
+                
+                log('Creating endpoint: ' + JSON.stringify(payload));
+                
+                const response = await fetch(API_BASE + '/endpoints', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'test-section success';
+                    resultDiv.innerHTML = '<h3>✓ Success!</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                    log('✓ Endpoint created successfully', 'success');
+                } else {
+                    throw new Error(data.detail || 'Unknown error');
+                }
+            } catch (err) {
+                resultDiv.className = 'test-section error';
+                resultDiv.innerHTML = '<h3>✗ Error</h3><p>' + err.message + '</p>';
+                log('✗ Create endpoint failed: ' + err.message, 'error');
+            }
+        }
+
+        async function testListEndpoints() {
+            const resultDiv = document.getElementById('list-result');
+            resultDiv.innerHTML = '<p>Loading endpoints...</p>';
+            
+            try {
+                log('Fetching endpoints list...');
+                const response = await fetch(API_BASE + '/endpoints');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'test-section success';
+                    resultDiv.innerHTML = '<h3>✓ Found ' + data.endpoints.length + ' endpoints</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                    log('✓ Listed ' + data.endpoints.length + ' endpoints', 'success');
+                } else {
+                    throw new Error(data.detail || 'Unknown error');
+                }
+            } catch (err) {
+                resultDiv.className = 'test-section error';
+                resultDiv.innerHTML = '<h3>✗ Error</h3><p>' + err.message + '</p>';
+                log('✗ List endpoints failed: ' + err.message, 'error');
+            }
+        }
+
+        async function testMediaUpload() {
+            const resultDiv = document.getElementById('upload-result');
+            const fileInput = document.getElementById('upload-file');
+            
+            if (!fileInput.files.length) {
+                resultDiv.innerHTML = '<p class="error">Please select a file first!</p>';
+                return;
+            }
+            
+            resultDiv.innerHTML = '<p>Uploading file...</p>';
+            
+            try {
+                const formData = new FormData();
+                formData.append('files', fileInput.files[0]);
+                
+                log('Uploading file: ' + fileInput.files[0].name);
+                
+                const response = await fetch(API_BASE + '/media/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'test-section success';
+                    resultDiv.innerHTML = '<h3>✓ Upload successful!</h3><pre>' + JSON.stringify(data, null, 2) + '</pre>';
+                    log('✓ File uploaded: ' + data.uploaded[0].id, 'success');
+                } else {
+                    throw new Error(data.detail || 'Unknown error');
+                }
+            } catch (err) {
+                resultDiv.className = 'test-section error';
+                resultDiv.innerHTML = '<h3>✗ Error</h3><p>' + err.message + '</p>';
+                log('✗ Upload failed: ' + err.message, 'error');
+            }
+        }
+
+        async function testListMedia() {
+            const resultDiv = document.getElementById('media-list-result');
+            resultDiv.innerHTML = '<p>Loading media files...</p>';
+            
+            try {
+                log('Fetching media library...');
+                const response = await fetch(API_BASE + '/media/list');
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'test-section success';
+                    let html = '<h3>✓ Found ' + data.total + ' media files</h3>';
+                    if (data.files.length > 0) {
+                        html += '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;">';
+                        data.files.forEach(file => {
+                            const url = API_BASE + '/media/' + file.id + '/raw';
+                            html += '<div style="border:1px solid #ddd;padding:10px;border-radius:5px;">';
+                            if (file.media_type === 'image') {
+                                html += '<img src="' + url + '" style="width:100%;height:150px;object-fit:cover;border-radius:3px;">';
+                            } else {
+                                html += '<video style="width:100%;height:150px;object-fit:cover;border-radius:3px;"><source src="' + url + '"></video>';
+                            }
+                            html += '<p style="font-size:12px;margin:5px 0;word-break:break-all;">' + file.name + '</p>';
+                            html += '<p style="font-size:10px;color:#666;">' + file.media_type + ' • ' + Math.round(file.size/1024) + ' KB</p>';
+                            html += '</div>';
+                        });
+                        html += '</div>';
+                    }
+                    resultDiv.innerHTML = html;
+                    log('✓ Listed ' + data.total + ' media files', 'success');
+                } else {
+                    throw new Error(data.detail || 'Unknown error');
+                }
+            } catch (err) {
+                resultDiv.className = 'test-section error';
+                resultDiv.innerHTML = '<h3>✗ Error</h3><p>' + err.message + '</p>';
+                log('✗ List media failed: ' + err.message, 'error');
+            }
+        }
+
+        // Auto-load endpoints on page load
+        window.addEventListener('load', () => {
+            log('Test page loaded');
+            testListEndpoints();
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "local-llm/qwen3-moe",
+  "provider": {
+    "local-llm": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Strix Halo (llama.cpp)",
+      "options": {
+        "baseURL": "http://minisforum.tailfe1a8c.ts.net:8080/v1",
+        "apiKey": "not-needed"
+      },
+      "models": {
+        "qwen3-moe": {
+          "name": "qwen3-moe",
+          "cost": {
+            "input": 0.14,
+            "output": 0.14
+          },
+          "limit": {
+            "context": 131000,
+            "output": 32768
+          }
+        }
+    }
+}
+  },
+  "compaction": {
+    "auto": true,
+    "prune": true,
+    "reserved": 8192
+  },
+  "agent": {
+    "build": {
+      "mode": "primary",
+      "model": "local-llm/qwen3-moe",
+      "description": "Primary Developer - Qwen3 Coder MoE",
+      "color": "success",
+      "tools": {
+        "write": true,
+        "edit": true,
+        "bash": true
+      },
+      "permission": {
+        "edit": "allow",
+        "bash": "allow"
+      },
+      "temperature": 0.2
+    },
+    "plan": {
+      "mode": "primary",
+      "model": "local-llm/qwen3-moe",
+      "description": "Project Architect - Qwen3.5 Flash MoE",
+      "color": "info",
+      "tools": {
+        "write": true,
+        "edit": true,
+        "bash": false
+      },
+      "permission": {
+        "edit": "allow",
+        "bash": "deny",
+        "webfetch": "allow"
+      },
+      "temperature": 0.5
+    },
+    "edit-specialist": {
+      "mode": "subagent",
+      "model": "local-llm/qwen3-moe",
+      "description": "Edit Specialist - Qwen3 Coder MoE",
+      "color": "warning",
+      "tools": {
+        "edit": true,
+        "write": true
+      },
+      "permission": {
+        "edit": "allow"
+      },
+      "temperature": 0.1
+    },
+    "research": {
+      "mode": "subagent",
+      "model": "local-llm/qwen3-moe",
+      "description": "Researcher - Qwen3.5 35B",
+      "color": "primary",
+      "tools": {
+        "bash": true
+      },
+      "permission": {
+        "bash": "allow"
+      },
+      "temperature": 0.7
+    }
+} 
+}
